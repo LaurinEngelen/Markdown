@@ -841,6 +841,18 @@ button {
   margin: 0 auto;
 }
 
+.preview-scroll.is-wide {
+  padding: 14px 14px;
+}
+
+.preview-scroll.is-wide .viewer-content {
+  max-width: 100%;
+}
+
+.preview-scroll.is-wide .markdown-body {
+  padding: 20px 22px;
+}
+
 /* Welcome / Empty State */
 .welcome-card {
   max-width: 560px;

@@ -704,6 +704,14 @@ def _run_self_test(window: Any, results_holder: dict[str, Any]) -> None:
               out.sidebarContextMenuWorks = Boolean(recentRow && ctxMenu && !ctxMenu.hidden && !document.getElementById('ctxRevealExplorerBtn').hidden);
               if (ctxMenu) ctxMenu.hidden = true;
 
+              // Test Extra breit (wideMode) toggle
+              var wideCb = document.getElementById('wideModeCheck');
+              if (wideCb) {
+                wideCb.checked = true;
+                wideCb.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              out.wideModeWorks = Boolean(wideCb && document.getElementById('previewScroll').classList.contains('is-wide'));
+
               return out;
             })();
             """
@@ -731,6 +739,7 @@ def _run_self_test(window: Any, results_holder: dict[str, Any]) -> None:
             and (dark_svgs or 0) > 0
             and bool(report.get("shortDashTableRendered"))
             and bool(report.get("sidebarContextMenuWorks"))
+            and bool(report.get("wideModeWorks"))
         )
         results_holder["report"] = report
         results_holder["ok"] = passed

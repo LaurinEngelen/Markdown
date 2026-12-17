@@ -14,6 +14,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "viewMode": "split",
     "scrollSync": True,
     "autoSave": False,
+    "wideMode": False,
     "fontSize": 14,
     "sidebarOpen": True,
     "sidebarTab": "files",
@@ -59,6 +60,7 @@ class ConfigStore:
 
         merged["scrollSync"] = bool(raw.get("scrollSync", merged["scrollSync"]))
         merged["autoSave"] = bool(raw.get("autoSave", merged["autoSave"]))
+        merged["wideMode"] = bool(raw.get("wideMode", merged["wideMode"]))
         merged["sidebarOpen"] = bool(raw.get("sidebarOpen", merged["sidebarOpen"]))
 
         try:

@@ -26,6 +26,7 @@
     recentFiles: [],
     scrollSync: true,
     autoSave: false,
+    wideMode: false,
     fontSize: 14,
     headings: [],
     searchQuery: "",
@@ -98,6 +99,7 @@
     dom.statusCursor = document.getElementById("statusCursor");
     dom.statusCounts = document.getElementById("statusCounts");
     dom.autoSaveCheck = document.getElementById("autoSaveCheck");
+    dom.wideModeCheck = document.getElementById("wideModeCheck");
     dom.scrollSyncCheck = document.getElementById("scrollSyncCheck");
     dom.fontDecBtn = document.getElementById("fontDecBtn");
     dom.fontIncBtn = document.getElementById("fontIncBtn");
@@ -197,6 +199,15 @@
     if (dom.fontSizeLabel) dom.fontSizeLabel.textContent = clamped + "px";
     if (!skipPersist) {
       callBackend("update_config", { fontSize: clamped }).catch(function () {});
+    }
+  }
+
+  function applyWideMode(wide, skipPersist) {
+    state.wideMode = Boolean(wide);
+    if (dom.wideModeCheck) dom.wideModeCheck.checked = state.wideMode;
+    if (dom.previewScroll) dom.previewScroll.classList.toggle("is-wide", state.wideMode);
+    if (!skipPersist) {
+      callBackend("update_config", { wideMode: state.wideMode }).catch(function () {});
     }
   }
 
@@ -1297,6 +1308,10 @@
       }
     });
 
+    dom.wideModeCheck.addEventListener("change", function () {
+      applyWideMode(dom.wideModeCheck.checked, false);
+    });
+
     dom.scrollSyncCheck.addEventListener("change", function () {
       state.scrollSync = Boolean(dom.scrollSyncCheck.checked);
       callBackend("update_config", { scrollSync: state.scrollSync }).catch(function () {});
@@ -1438,6 +1453,7 @@
 
         applyTheme(cfg.theme || "system", true);
         applyFontSize(cfg.fontSize || 14, true);
+        applyWideMode(Boolean(cfg.wideMode), true);
         setSidebarOpen(cfg.sidebarOpen !== false, true);
         setSidebarTab(cfg.sidebarTab || "files", true);
         setViewMode(cfg.viewMode || "split", true);

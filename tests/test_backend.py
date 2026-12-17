@@ -31,8 +31,12 @@ def test_config_store_defaults_and_recent_files(tmp_path: Path) -> None:
     cfg = store.load()
     assert cfg["theme"] == "system"
     assert cfg["viewMode"] == "split"
+    assert cfg["wideMode"] is False
     assert cfg["fontSize"] == 14
     assert cfg["recentFiles"] == []
+
+    saved_wide = store.save({"wideMode": True})
+    assert saved_wide["wideMode"] is True
 
     doc_a = tmp_path / "a.md"
     doc_b = tmp_path / "b.md"
