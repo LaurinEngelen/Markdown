@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markdown</title>
+  <link rel="icon" type="image/png" href="/assets/app-icon.png">
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script>
+    window.__APP_TOKEN__ = "__APP_TOKEN_PLACEHOLDER__";
+  </script>
+  <script src="/vendor/katex/katex.min.js"></script>
+  <script src="/vendor/mermaid.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="app-header">
+      <div class="header-left">
+        <button id="toggleSidebarBtn" class="icon-btn" type="button" title="Seitenleiste umschalten (Strg+B / Alt+S)" aria-label="Seitenleiste umschalten">☰</button>
+        <div class="brand">
+          <img class="brand-icon" src="/assets/app-icon.png" alt="" width="24" height="24">
+          <span class="brand-name">Markdown</span>
+        </div>
+        <div class="header-divider"></div>
+        <div class="file-actions">
+          <button id="newFileBtn" class="btn btn-sm" type="button" title="Neue Datei (Strg+N)">Neu</button>
+          <button id="openFileBtn" class="btn btn-sm" type="button" title="Datei öffnen (Strg+O)">Öffnen</button>
+          <button id="openFolderBtn" class="btn btn-sm" type="button" title="Ordner öffnen (Strg+Umschalt+O)">Ordner</button>
+          <button id="saveFileBtn" class="btn btn-sm btn-primary" type="button" title="Speichern (Strg+S)">
+            <span id="dirtyDot" class="dirty-dot" hidden>●</span>
+            <span>Speichern</span>
+          </button>
+          <button id="saveAsBtn" class="btn btn-sm" type="button" title="Speichern unter (Strg+Umschalt+S)">Speichern unter</button>
+        </div>
+      </div>
+
+      <div class="header-center" title="Aktuelles Dokument">
+        <span id="currentDocIcon" class="doc-badge-icon">📑</span>
+        <span id="currentDocTitle" class="doc-title-text">Unbenannt.md</span>
+        <span id="currentDocFolder" class="doc-folder-text"></span>
+      </div>
+
+      <div class="header-right">
+        <div class="segmented" role="group" aria-label="Ansichtsmodus">
+          <button id="modeEditorBtn" class="seg-btn" type="button" data-mode="editor" title="Nur Editor (Strg+1)">Editor</button>
+          <button id="modeSplitBtn" class="seg-btn is-active" type="button" data-mode="split" title="Geteilte Ansicht (Strg+2)">Split</button>
+          <button id="modePreviewBtn" class="seg-btn" type="button" data-mode="preview" title="Nur Vorschau (Strg+3)">Vorschau</button>
+        </div>
+
+        <button id="rawToggleBtn" class="btn btn-sm" type="button" hidden title="Zwischen gerenderter Ansicht und Quelltext wechseln">Quelltext</button>
+
+        <button id="searchToggleBtn" class="icon-btn" type="button" title="Im Dokument suchen (Strg+F)" aria-label="Im Dokument suchen">🔍</button>
+
+        <div class="dropdown-wrap">
+          <button id="moreMenuBtn" class="btn btn-sm" type="button" aria-haspopup="true" aria-expanded="false">Export ▾</button>
+          <div id="moreMenu" class="dropdown-menu" hidden>
+            <button id="exportHtmlBtn" class="dropdown-item" type="button">HTML exportieren…</button>
+            <button id="printDocBtn" class="dropdown-item" type="button">Drucken / Als PDF…</button>
+            <div class="dropdown-sep"></div>
+            <button id="revealExplorerBtn" class="dropdown-item" type="button">Im Explorer anzeigen</button>
+          </div>
+        </div>
+
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Farbschema wechseln (Hell / Dunkel)" aria-label="Farbschema wechseln">🌙</button>
+      </div>
+    </header>
+
+    <!-- Collapsible Search Bar -->
+    <div id="searchBar" class="search-bar" hidden>
+      <div class="search-bar-inner">
+        <span class="search-label">Suche:</span>
+        <input id="docSearchInput" class="search-bar-input" type="search" placeholder="Suchbegriff eingeben…" autocomplete="off">
+        <span id="searchMatchCount" class="search-count">0 / 0</span>
+        <button id="searchPrevBtn" class="btn btn-sm" type="button" title="Vorheriger Treffer (Umschalt+Enter)">↑</button>
+        <button id="searchNextBtn" class="btn btn-sm" type="button" title="Nächster Treffer (Enter)">↓</button>
+        <button id="searchCloseBtn" class="icon-btn" type="button" title="Schließen (Esc)" aria-label="Suche schließen">✕</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace" id="workspaceRoot">
+      <!-- Left Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-tabs" role="tablist">
+          <button id="tabFilesBtn" class="sidebar-tab is-active" type="button" role="tab" aria-selected="true" data-tab="files">Dateien</button>
+          <button id="tabTocBtn" class="sidebar-tab" type="button" role="tab" aria-selected="false" data-tab="toc">Gliederung</button>
+        </div>
+
+        <!-- Files Panel -->
+        <div id="filesPanel" class="sidebar-panel">
+          <div class="sidebar-filter-wrap">
+            <input id="fileFilterInput" class="filter-input" type="search" placeholder="Dateien filtern…" autocomplete="off">
+          </div>
+
+          <div id="recentSection" class="recent-section is-primary">
+            <div class="recent-header">
+              <span>Zuletzt geöffnet</span>
+              <button id="sidebarOpenFileBtn" class="btn btn-xs" type="button" title="Datei öffnen (Strg+O)">+ Öffnen</button>
+            </div>
+            <div id="recentFilesList" class="recent-list"></div>
+          </div>
+
+          <div id="folderSection" class="folder-section" hidden>
+            <div class="sidebar-toolbar">
+              <div class="folder-meta">
+                <span id="folderNameLabel" class="folder-name" title=""></span>
+              </div>
+              <div class="sidebar-toolbar-btns">
+                <button id="sidebarNewFileBtn" class="btn btn-xs" type="button" title="Neue Datei im Ordner erstellen">+ Datei</button>
+                <button id="sidebarRefreshBtn" class="btn btn-xs" type="button" title="Ordner aktualisieren">↻</button>
+                <button id="sidebarCloseFolderBtn" class="btn btn-xs" type="button" title="Ordner schließen">✕</button>
+              </div>
+            </div>
+            <div id="fileTreeContainer" class="file-tree"></div>
+          </div>
+
+          <div id="folderPromptBar" class="folder-prompt-bar">
+            <button id="sidebarOpenFolderBtn" class="btn btn-xs btn-full" type="button">📁 Ordner öffnen…</button>
+          </div>
+        </div>
+
+        <!-- TOC Panel -->
+        <div id="tocPanel" class="sidebar-panel" hidden>
+          <div id="tocList" class="toc-list"></div>
+        </div>
+      </aside>
+
+      <div id="sidebarResizer" class="resizer resizer-v" title="Seitenleiste skalieren"></div>
+
+      <!-- Editor + Preview Stage -->
+      <main id="stage" class="stage mode-split">
+        <!-- Editor Pane -->
+        <section id="editorPane" class="editor-pane" aria-label="Markdown-Editor">
+          <div class="editor-toolbar">
+            <div class="toolbar-group">
+              <button class="tb-btn" type="button" data-action="h1" title="Überschrift 1">H1</button>
+              <button class="tb-btn" type="button" data-action="h2" title="Überschrift 2">H2</button>
+              <button class="tb-btn" type="button" data-action="h3" title="Überschrift 3">H3</button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+              <button class="tb-btn" type="button" data-action="bold" title="Fett (Strg+B)"><strong>B</strong></button>
+              <button class="tb-btn" type="button" data-action="italic" title="Kursiv (Strg+I)"><em>I</em></button>
+              <button class="tb-btn" type="button" data-action="strike" title="Durchgestrichen (Strg+Umschalt+X)"><s>S</s></button>
+              <button class="tb-btn" type="button" data-action="highlight" title="Hervorheben ==Text==">Mark</button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+              <button class="tb-btn" type="button" data-action="code" title="Inline-Code (Strg+E)">`Code`</button>
+              <button class="tb-btn" type="button" data-action="codeblock" title="Codeblock">```</button>
+              <button class="tb-btn" type="button" data-action="link" title="Link (Strg+K)">Link</button>
+              <button class="tb-btn" type="button" data-action="image" title="Bild einfügen">Bild</button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+              <button class="tb-btn" type="button" data-action="ul" title="Aufzählungsliste">• Liste</button>
+              <button class="tb-btn" type="button" data-action="ol" title="Nummerierte Liste">1. Liste</button>
+              <button class="tb-btn" type="button" data-action="task" title="Aufgabe / Checkliste">☑ Aufgabe</button>
+              <button class="tb-btn" type="button" data-action="quote" title="Zitatblock">❝</button>
+              <button class="tb-btn" type="button" data-action="table" title="GFM-Tabelle einfügen">Tabelle</button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group dropdown-wrap">
+              <button id="alertMenuBtn" class="tb-btn" type="button" aria-haspopup="true" aria-expanded="false" title="GitHub-Alert einfügen">Alert ▾</button>
+              <div id="alertMenu" class="dropdown-menu dropdown-menu-left" hidden>
+                <button class="dropdown-item" type="button" data-alert="NOTE">ℹ️ [!NOTE] Hinweis</button>
+                <button class="dropdown-item" type="button" data-alert="TIP">💡 [!TIP] Tipp</button>
+                <button class="dropdown-item" type="button" data-alert="IMPORTANT">❗ [!IMPORTANT] Wichtig</button>
+                <button class="dropdown-item" type="button" data-alert="WARNING">⚠️ [!WARNING] Warnung</button>
+                <button class="dropdown-item" type="button" data-alert="CAUTION">🛑 [!CAUTION] Achtung</button>
+              </div>
+            </div>
+            <div class="toolbar-group">
+              <button class="tb-btn" type="button" data-action="math" title="LaTeX-Formel ($$...$$)">∑</button>
+              <button class="tb-btn" type="button" data-action="mermaid" title="Mermaid-Diagramm">Mermaid</button>
+              <button class="tb-btn" type="button" data-action="hr" title="Trennlinie">―</button>
+            </div>
+          </div>
+
+          <textarea
+            id="mdEditor"
+            class="editor-textarea"
+            spellcheck="false"
+            placeholder="Schreibe hier dein Markdown… (oder ziehe eine Datei ins Fenster)"
+            aria-label="Markdown Quelltext-Editor"
+          ></textarea>
+        </section>
+
+        <div id="splitResizer" class="resizer resizer-v" title="Editor und Vorschau skalieren"></div>
+
+        <!-- Preview / Viewer Pane -->
+        <section id="previewPane" class="preview-pane" aria-label="Vorschau">
+          <div id="previewScroll" class="preview-scroll">
+            <div id="viewerContent" class="viewer-content"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="status-bar">
+      <div class="status-left">
+        <span id="statusSaveText" class="status-pill">Bereit</span>
+        <span id="statusCursor" class="status-item">Zeile 1, Spalte 1</span>
+        <span id="statusCounts" class="status-item">0 Wörter · 0 Zeichen · ~1 Min. Lesezeit</span>
+      </div>
+      <div class="status-right">
+        <label class="status-toggle" title="Änderungen an gespeicherten Dateien automatisch nach 1,5 Sek. sichern">
+          <input id="autoSaveCheck" type="checkbox">
+          <span>Auto-Save</span>
+        </label>
+        <label class="status-toggle" title="Scrollposition zwischen Editor und Vorschau synchronisieren">
+          <input id="scrollSyncCheck" type="checkbox" checked>
+          <span>Scroll-Sync</span>
+        </label>
+        <div class="font-control" title="Schriftgröße anpassen">
+          <button id="fontDecBtn" class="btn-mini" type="button" aria-label="Schrift verkleinern">A-</button>
+          <span id="fontSizeLabel" class="font-size-label">14px</span>
+          <button id="fontIncBtn" class="btn-mini" type="button" aria-label="Schrift vergrößern">A+</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Create New File Modal -->
+  <dialog id="newFileDialog" class="app-dialog" aria-labelledby="newFileDialogTitle">
+    <div class="dialog-head">
+      <h2 id="newFileDialogTitle">Neue Datei im Ordner erstellen</h2>
+      <button id="closeNewFileBtn" class="dialog-close" type="button" aria-label="Schließen">×</button>
+    </div>
+    <form id="newFileForm">
+      <div class="dialog-body">
+        <div class="field">
+          <label for="newFileNameInput">Dateiname (Endung .md wird automatisch ergänzt)</label>
+          <input id="newFileNameInput" class="input" type="text" placeholder="z. B. Notizen.md" required maxlength="140">
+        </div>
+        <div id="newFileError" class="form-error" hidden></div>
+      </div>
+      <div class="dialog-foot">
+        <button id="cancelNewFileBtn" class="btn" type="button">Abbrechen</button>
+        <button class="btn btn-primary" type="submit">Erstellen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Unsaved Changes Modal -->
+  <dialog id="unsavedDialog" class="app-dialog" aria-labelledby="unsavedDialogTitle">
+    <div class="dialog-head">
+      <h2 id="unsavedDialogTitle">Ungespeicherte Änderungen</h2>
+      <button id="closeUnsavedBtn" class="dialog-close" type="button" aria-label="Schließen">×</button>
+    </div>
+    <div class="dialog-body">
+      <p id="unsavedMessage" class="dialog-text">Das aktuelle Dokument enthält ungespeicherte Änderungen. Möchtest du sie vor dem Fortfahren speichern?</p>
+    </div>
+    <div class="dialog-foot">
+      <button id="unsavedCancelBtn" class="btn" type="button">Abbrechen</button>
+      <button id="unsavedDiscardBtn" class="btn btn-danger" type="button">Verwerfen</button>
+      <button id="unsavedSaveBtn" class="btn btn-primary" type="button">Speichern</button>
+    </div>
+  </dialog>
+
+  <!-- Drop Overlay -->
+  <div id="dropOverlay" class="drop-overlay" hidden>
+    <div class="drop-overlay-card">
+      <div class="drop-overlay-icon">📂</div>
+      <div>Datei hier ablegen zum Öffnen</div>
+    </div>
+  </div>
+
+  <div id="toastEl" class="app-toast" hidden></div>
+
+  <script src="/js/markdown-renderer.js"></script>
+  <script src="/js/editor.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
