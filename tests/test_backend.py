@@ -11,6 +11,7 @@ from app import (
     OPEN_FILE_TYPES,
     SAVE_FILE_TYPES,
     DesktopApi,
+    _compute_centered_geometry,
     create_flask_app,
 )
 from backend.config_store import ConfigStore
@@ -161,3 +162,20 @@ def test_pywebview_file_filters_and_no_app_dir_leak(tmp_path: Path) -> None:
     assert state["folderTree"] is None
     assert state["config"]["lastFolder"] == ""
     assert str((root / "Beispiel.md").resolve()) in state["config"]["recentFiles"]
+
+
+def test_compute_centered_geometry() -> None:
+    # Standard 1536x912 logical work area (e.g. 1920x1200 @ 125% DPI minus taskbar)
+    x, y, w, h = _compute_centered_geometry(1360, 860, (0, 0, 1536, 912))
+    assert (w, h) == (1360, 860)
+    assert (x, y) == (88, 26)
+
+    # Small screen clamping stays strictly inside work area
+    x2, y2, w2, h2 = _compute_centered_geometry(1360, 860, (0, 0, 1280, 720))
+    assert (w2, h2) == (1240, 680)
+    assert (x2, y2) == (20, 20)
+
+    # Secondary monitor with non-zero origin
+    x3, y3, w3, h3 = _compute_centered_geometry(1000, 700, (1920, 100, 1600, 900))
+    assert (w3, h3) == (1000, 700)
+    assert (x3, y3) == (1920 + 300, 100 + 100)

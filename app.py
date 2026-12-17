@@ -169,6 +169,110 @@ def _set_windows_dark_titlebar(hwnd: int, dark: bool) -> None:
         pass
 
 
+def _get_primary_work_area_logical() -> tuple[int, int, int, int]:
+    """Return primary screen work area (x, y, width, height) in logical pixels."""
+    if os.name == "nt":
+        try:
+            import clr  # type: ignore
+
+            clr.AddReference("System.Windows.Forms")
+            import System.Windows.Forms as WinForms  # type: ignore
+
+            wa = WinForms.Screen.PrimaryScreen.WorkingArea
+            if wa.Width > 0 and wa.Height > 0:
+                return int(wa.X), int(wa.Y), int(wa.Width), int(wa.Height)
+        except Exception:
+            pass
+
+    try:
+        import webview
+
+        if webview.screens:
+            scr = webview.screens[0]
+            return int(scr.x), int(scr.y), int(scr.width), int(scr.height)
+    except Exception:
+        pass
+
+    return 0, 0, 1440, 900
+
+
+def _compute_centered_geometry(
+    req_w: int,
+    req_h: int,
+    work_area: tuple[int, int, int, int],
+) -> tuple[int, int, int, int]:
+    """Clamp requested size to work area and return centered (x, y, width, height)."""
+    wa_x, wa_y, wa_w, wa_h = work_area
+    max_w = max(820, wa_w - 40)
+    max_h = max(560, wa_h - 40)
+    w = max(820, min(int(req_w), max_w))
+    h = max(560, min(int(req_h), max_h))
+    x = wa_x + max(0, (wa_w - w) // 2)
+    y = wa_y + max(0, (wa_h - h) // 2)
+    return x, y, w, h
+
+
+def _center_window_on_work_area(window: Any) -> None:
+    """Snap native Win32 window strictly to the center of the monitor work area."""
+    if os.name != "nt" or not window:
+        return
+    try:
+        from ctypes import wintypes
+
+        native = getattr(window, "native", None)
+        handle = getattr(native, "Handle", None) if native else None
+        hwnd = int(handle.ToInt64()) if handle and hasattr(handle, "ToInt64") else 0
+        if not hwnd:
+            return
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("rcMonitor", wintypes.RECT),
+                ("rcWork", wintypes.RECT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+
+        user32 = ctypes.windll.user32
+        monitor = user32.MonitorFromWindow(ctypes.c_void_p(hwnd), 2)  # MONITOR_DEFAULTTONEAREST
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(MONITORINFO)
+        if not user32.GetMonitorInfoW(monitor, ctypes.byref(mi)):
+            return
+
+        rect = wintypes.RECT()
+        if not user32.GetWindowRect(ctypes.c_void_p(hwnd), ctypes.byref(rect)):
+            return
+
+        work_w = mi.rcWork.right - mi.rcWork.left
+        work_h = mi.rcWork.bottom - mi.rcWork.top
+        win_w = rect.right - rect.left
+        win_h = rect.bottom - rect.top
+        target_w = min(win_w, work_w)
+        target_h = min(win_h, work_h)
+        target_x = mi.rcWork.left + max(0, (work_w - target_w) // 2)
+        target_y = mi.rcWork.top + max(0, (work_h - target_h) // 2)
+
+        if (
+            abs(rect.left - target_x) > 2
+            or abs(rect.top - target_y) > 2
+            or win_w > work_w
+            or win_h > work_h
+        ):
+            # SWP_NOZORDER (0x0004) | SWP_NOACTIVATE (0x0010)
+            user32.SetWindowPos(
+                ctypes.c_void_p(hwnd),
+                0,
+                int(target_x),
+                int(target_y),
+                int(target_w),
+                int(target_h),
+                0x0004 | 0x0010,
+            )
+    except Exception:
+        pass
+
+
 class DesktopApi:
     """PyWebView JS API bridge for file operations, dialogs, and config."""
 
@@ -413,6 +517,110 @@ def _attach_native_drop_handler(window: Any) -> None:
         pass
 
 
+def _get_primary_work_area_logical() -> tuple[int, int, int, int]:
+    """Return primary screen work area (x, y, width, height) in logical pixels."""
+    if os.name == "nt":
+        try:
+            import clr  # type: ignore
+
+            clr.AddReference("System.Windows.Forms")
+            import System.Windows.Forms as WinForms  # type: ignore
+
+            wa = WinForms.Screen.PrimaryScreen.WorkingArea
+            if wa.Width > 0 and wa.Height > 0:
+                return int(wa.X), int(wa.Y), int(wa.Width), int(wa.Height)
+        except Exception:
+            pass
+
+    try:
+        import webview
+
+        if webview.screens:
+            scr = webview.screens[0]
+            return int(scr.x), int(scr.y), int(scr.width), int(scr.height)
+    except Exception:
+        pass
+
+    return 0, 0, 1440, 900
+
+
+def _compute_centered_geometry(
+    req_w: int,
+    req_h: int,
+    work_area: tuple[int, int, int, int],
+) -> tuple[int, int, int, int]:
+    """Clamp requested size to work area and return centered (x, y, width, height)."""
+    wa_x, wa_y, wa_w, wa_h = work_area
+    max_w = max(820, wa_w - 40)
+    max_h = max(560, wa_h - 40)
+    w = max(820, min(int(req_w), max_w))
+    h = max(560, min(int(req_h), max_h))
+    x = wa_x + max(0, (wa_w - w) // 2)
+    y = wa_y + max(0, (wa_h - h) // 2)
+    return x, y, w, h
+
+
+def _center_window_on_work_area(window: Any) -> None:
+    """Snap native Win32 window strictly to the center of the monitor work area."""
+    if os.name != "nt" or not window:
+        return
+    try:
+        from ctypes import wintypes
+
+        native = getattr(window, "native", None)
+        handle = getattr(native, "Handle", None) if native else None
+        hwnd = int(handle.ToInt64()) if handle and hasattr(handle, "ToInt64") else 0
+        if not hwnd:
+            return
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("rcMonitor", wintypes.RECT),
+                ("rcWork", wintypes.RECT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+
+        user32 = ctypes.windll.user32
+        monitor = user32.MonitorFromWindow(ctypes.c_void_p(hwnd), 2)  # MONITOR_DEFAULTTONEAREST
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(MONITORINFO)
+        if not user32.GetMonitorInfoW(monitor, ctypes.byref(mi)):
+            return
+
+        rect = wintypes.RECT()
+        if not user32.GetWindowRect(ctypes.c_void_p(hwnd), ctypes.byref(rect)):
+            return
+
+        work_w = mi.rcWork.right - mi.rcWork.left
+        work_h = mi.rcWork.bottom - mi.rcWork.top
+        win_w = rect.right - rect.left
+        win_h = rect.bottom - rect.top
+        target_w = min(win_w, work_w)
+        target_h = min(win_h, work_h)
+        target_x = mi.rcWork.left + max(0, (work_w - target_w) // 2)
+        target_y = mi.rcWork.top + max(0, (work_h - target_h) // 2)
+
+        if (
+            abs(rect.left - target_x) > 2
+            or abs(rect.top - target_y) > 2
+            or win_w > work_w
+            or win_h > work_h
+        ):
+            # SWP_NOZORDER (0x0004) | SWP_NOACTIVATE (0x0010)
+            user32.SetWindowPos(
+                ctypes.c_void_p(hwnd),
+                0,
+                int(target_x),
+                int(target_y),
+                int(target_w),
+                int(target_h),
+                0x0004 | 0x0010,
+            )
+    except Exception:
+        pass
+
+
 def _run_self_test(window: Any, results_holder: dict[str, Any]) -> None:
     """Execute automated DOM & feature checks inside the real Edge WebView2 instance."""
     try:
@@ -566,13 +774,21 @@ def main(argv: list[str] | None = None) -> int:
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
 
+    init_x, init_y, init_w, init_h = _compute_centered_geometry(
+        int(cfg.get("windowWidth", 1360)),
+        int(cfg.get("windowHeight", 860)),
+        _get_primary_work_area_logical(),
+    )
+
     url = f"http://127.0.0.1:{port}/"
     window = webview.create_window(
         title="Markdown",
         url=url,
         js_api=api,
-        width=int(cfg.get("windowWidth", 1360)),
-        height=int(cfg.get("windowHeight", 860)),
+        width=init_w,
+        height=init_h,
+        x=init_x,
+        y=init_y,
         min_size=(820, 560),
         hidden=self_test,
         confirm_close=False,
@@ -587,7 +803,12 @@ def main(argv: list[str] | None = None) -> int:
     def on_loaded() -> None:
         _attach_native_drop_handler(window)
 
+    def on_shown() -> None:
+        if not self_test:
+            _center_window_on_work_area(window)
+
     window.events.loaded += on_loaded
+    window.events.shown += on_shown
 
     try:
         storage_dir = str(get_webview_storage_dir())
