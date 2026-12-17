@@ -10,6 +10,8 @@
   var toastTimer = null;
   var isSyncingScroll = false;
   var pendingRawMode = false;
+  var ctxTargetPath = "";
+  var ctxIsRecent = false;
 
   var state = {
     doc: null,
@@ -117,6 +119,12 @@
 
     dom.dropOverlay = document.getElementById("dropOverlay");
     dom.toastEl = document.getElementById("toastEl");
+
+    dom.sidebarContextMenu = document.getElementById("sidebarContextMenu");
+    dom.ctxRevealExplorerBtn = document.getElementById("ctxRevealExplorerBtn");
+    dom.ctxCopyPathBtn = document.getElementById("ctxCopyPathBtn");
+    dom.ctxRemoveSep = document.getElementById("ctxRemoveSep");
+    dom.ctxRemoveRecentBtn = document.getElementById("ctxRemoveRecentBtn");
   }
 
   function hasPyWebView() {
@@ -723,6 +731,9 @@
           childrenWrap.hidden = !expanded;
           arrow.textContent = expanded ? "▾" : "▸";
         });
+        dirBtn.addEventListener("contextmenu", function (e) {
+          openSidebarContextMenu(e, node.path, false);
+        });
 
         dirWrap.appendChild(dirBtn);
         dirWrap.appendChild(childrenWrap);
@@ -744,6 +755,9 @@
         fileBtn.appendChild(nameSpan);
         fileBtn.addEventListener("click", function () {
           openFilePath(node.path);
+        });
+        fileBtn.addEventListener("contextmenu", function (e) {
+          openSidebarContextMenu(e, node.path, false);
         });
         frag.appendChild(fileBtn);
       }
@@ -848,6 +862,9 @@
 
       row.appendChild(btn);
       row.appendChild(removeBtn);
+      row.addEventListener("contextmenu", function (e) {
+        openSidebarContextMenu(e, fp, true);
+      });
       dom.recentFilesList.appendChild(row);
     });
   }
@@ -922,11 +939,67 @@
     }));
   }
 
+  function closeSidebarContextMenu() {
+    if (!dom.sidebarContextMenu) return;
+    dom.sidebarContextMenu.hidden = true;
+    ctxTargetPath = "";
+    ctxIsRecent = false;
+  }
+
+  function openSidebarContextMenu(e, filePath, isRecent) {
+    if (!dom.sidebarContextMenu || !filePath) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeAllDropdowns();
+
+    ctxTargetPath = filePath;
+    ctxIsRecent = Boolean(isRecent);
+    dom.ctxRemoveSep.hidden = !ctxIsRecent;
+    dom.ctxRemoveRecentBtn.hidden = !ctxIsRecent;
+
+    var menu = dom.sidebarContextMenu;
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+    menu.hidden = false;
+
+    var rect = menu.getBoundingClientRect();
+    var vw = global.innerWidth || document.documentElement.clientWidth;
+    var vh = global.innerHeight || document.documentElement.clientHeight;
+    var x = Math.max(6, Math.min(e.clientX, vw - rect.width - 8));
+    var y = Math.max(6, Math.min(e.clientY, vh - rect.height - 8));
+    menu.style.left = x + "px";
+    menu.style.top = y + "px";
+  }
+
+  function copyPathToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text).catch(function () {
+        copyPathFallback(text);
+      });
+    }
+    copyPathFallback(text);
+    return Promise.resolve();
+  }
+
+  function copyPathFallback(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (_e) {}
+  }
+
   function closeAllDropdowns() {
     dom.moreMenu.hidden = true;
     dom.moreMenuBtn.setAttribute("aria-expanded", "false");
     dom.alertMenu.hidden = true;
     dom.alertMenuBtn.setAttribute("aria-expanded", "false");
+    closeSidebarContextMenu();
   }
 
   function openSearchBar() {
@@ -1068,6 +1141,42 @@
     });
 
     document.addEventListener("click", closeAllDropdowns);
+    global.addEventListener("blur", closeSidebarContextMenu);
+    dom.recentFilesList.addEventListener("scroll", closeSidebarContextMenu);
+    dom.fileTreeContainer.addEventListener("scroll", closeSidebarContextMenu);
+
+    dom.ctxRevealExplorerBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var target = ctxTargetPath;
+      closeSidebarContextMenu();
+      if (!target) return;
+      callBackend("reveal_in_explorer", target).then(function (ok) {
+        if (!ok) showToast("Datei oder Ordner existiert nicht mehr.", true);
+      }).catch(function () {
+        showToast("Explorer konnte nicht geöffnet werden.", true);
+      });
+    });
+
+    dom.ctxCopyPathBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var target = ctxTargetPath;
+      closeSidebarContextMenu();
+      if (!target) return;
+      copyPathToClipboard(target).then(function () {
+        showToast("Pfad kopiert.");
+      });
+    });
+
+    dom.ctxRemoveRecentBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var target = ctxTargetPath;
+      closeSidebarContextMenu();
+      if (!target) return;
+      callBackend("remove_recent_file", target).then(function (res) {
+        state.recentFiles = (res && res.recentFiles) || [];
+        renderRecentFiles();
+      }).catch(function () {});
+    });
 
     dom.sidebarNewFileBtn.addEventListener("click", openNewFileInFolderDialog);
     dom.sidebarRefreshBtn.addEventListener("click", refreshFolderTree);
@@ -1230,8 +1339,13 @@
         e.preventDefault();
         setSidebarOpen(!state.sidebarOpen, false);
       }
-      if (e.key === "Escape" && !dom.searchBar.hidden) {
-        closeSearchBar();
+      if (e.key === "Escape") {
+        if (dom.sidebarContextMenu && !dom.sidebarContextMenu.hidden) {
+          closeSidebarContextMenu();
+        }
+        if (!dom.searchBar.hidden) {
+          closeSearchBar();
+        }
       }
     });
 

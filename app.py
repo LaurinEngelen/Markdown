@@ -474,6 +474,28 @@ def _run_self_test(window: Any, results_holder: dict[str, Any]) -> None:
               // Test theme toggle & mermaid dark re-render
               window.__MarkdownStudioApp.applyTheme('dark', true);
               out.darkThemeAttr = document.documentElement.getAttribute('data-theme');
+
+              // Test 2-hyphen GFM table separator rendering (EXPERIMENTS.md case)
+              var tmpDiv = document.createElement('div');
+              tmpDiv.innerHTML = window.MarkdownEngine.renderMarkdownToHtml(
+                '| Exp. | R² |\\n| ---- | -- |\\n| B0E0 | 0.792 |',
+                { rawBlocks: [], mermaidBlocks: [], codeBlocks: [], headings: [], slugCounts: {} }
+              );
+              out.shortDashTableRendered = (
+                tmpDiv.querySelectorAll('table').length === 1 &&
+                tmpDiv.querySelectorAll('th').length === 2 &&
+                tmpDiv.querySelectorAll('td').length === 2
+              );
+
+              // Test sidebar file right-click context menu
+              var recentRow = document.querySelector('#recentFilesList .recent-row');
+              if (recentRow) {
+                recentRow.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 160 }));
+              }
+              var ctxMenu = document.getElementById('sidebarContextMenu');
+              out.sidebarContextMenuWorks = Boolean(recentRow && ctxMenu && !ctxMenu.hidden && !document.getElementById('ctxRevealExplorerBtn').hidden);
+              if (ctxMenu) ctxMenu.hidden = true;
+
               return out;
             })();
             """
@@ -499,6 +521,8 @@ def _run_self_test(window: Any, results_holder: dict[str, Any]) -> None:
             and bool(report.get("searchSafeSkip"))
             and report.get("darkThemeAttr") == "dark"
             and (dark_svgs or 0) > 0
+            and bool(report.get("shortDashTableRendered"))
+            and bool(report.get("sidebarContextMenuWorks"))
         )
         results_holder["report"] = report
         results_holder["ok"] = passed

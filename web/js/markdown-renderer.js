@@ -143,8 +143,31 @@
   }
 
   function parseTableRow(line) {
-    var trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
-    return trimmed.split("|").map(function (c) { return c.trim(); });
+    var trimmed = String(line || "").trim();
+    if (trimmed.charAt(0) === "|") trimmed = trimmed.slice(1);
+    if (trimmed.length > 0 && trimmed.charAt(trimmed.length - 1) === "|" && trimmed.charAt(trimmed.length - 2) !== "\\") {
+      trimmed = trimmed.slice(0, -1);
+    }
+    var cells = [];
+    var cur = "";
+    var inCode = false;
+    for (var i = 0; i < trimmed.length; i++) {
+      var ch = trimmed.charAt(i);
+      if (ch === "\\" && trimmed.charAt(i + 1) === "|" && !inCode) {
+        cur += "|";
+        i++;
+      } else if (ch === "`") {
+        inCode = !inCode;
+        cur += ch;
+      } else if (ch === "|" && !inCode) {
+        cells.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    cells.push(cur.trim());
+    return cells;
   }
 
   function parseTableAlignments(sepLine) {
@@ -158,7 +181,13 @@
   }
 
   function isTableSeparator(line) {
-    return /^\|?(\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?$/.test(line.trim());
+    var t = String(line || "").trim();
+    if (!t || t.indexOf("-") === -1 || t.indexOf("|") === -1) return false;
+    var cells = parseTableRow(t);
+    if (cells.length === 0) return false;
+    return cells.every(function (c) {
+      return /^:?-{1,}:?$/.test(c);
+    });
   }
 
   function isBlockBoundary(line) {

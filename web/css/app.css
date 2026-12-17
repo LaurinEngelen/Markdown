@@ -316,6 +316,25 @@ button {
   margin: 3px 4px;
 }
 
+.context-menu {
+  position: fixed;
+  z-index: 90;
+  min-width: 196px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background-color: var(--surface);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-item-danger:hover {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* Search Bar */
 .search-bar {
   background-color: var(--surface);
