@@ -18,7 +18,13 @@
     <!-- Top Header Bar -->
     <header class="app-header">
       <div class="header-left">
-        <button id="toggleSidebarBtn" class="icon-btn" type="button" title="Seitenleiste umschalten (Strg+B / Alt+S)" aria-label="Seitenleiste umschalten">☰</button>
+        <button id="toggleSidebarBtn" class="icon-btn" type="button" title="Seitenleiste umschalten (Strg+B / Alt+S)" aria-label="Seitenleiste umschalten">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
         <div class="brand">
           <img class="brand-icon" src="/assets/app-icon.png" alt="" width="24" height="24">
           <span class="brand-name">Markdown</span>
@@ -37,7 +43,14 @@
       </div>
 
       <div class="header-center" title="Aktuelles Dokument">
-        <span id="currentDocIcon" class="doc-badge-icon">📑</span>
+        <span id="currentDocIcon" class="doc-badge-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="14" y2="17"></line>
+          </svg>
+        </span>
         <span id="currentDocTitle" class="doc-title-text">Unbenannt.md</span>
         <span id="currentDocFolder" class="doc-folder-text"></span>
       </div>
@@ -51,7 +64,12 @@
 
         <button id="rawToggleBtn" class="btn btn-sm" type="button" hidden title="Zwischen gerenderter Ansicht und Quelltext wechseln">Quelltext</button>
 
-        <button id="searchToggleBtn" class="icon-btn" type="button" title="Im Dokument suchen (Strg+F)" aria-label="Im Dokument suchen">🔍</button>
+        <button id="searchToggleBtn" class="icon-btn" type="button" title="Im Dokument suchen (Strg+F)" aria-label="Im Dokument suchen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
 
         <div class="dropdown-wrap">
           <button id="moreMenuBtn" class="btn btn-sm" type="button" aria-haspopup="true" aria-expanded="false">Export ▾</button>
@@ -63,7 +81,22 @@
           </div>
         </div>
 
-        <button id="themeToggleBtn" class="icon-btn" type="button" title="Farbschema wechseln (Hell / Dunkel)" aria-label="Farbschema wechseln">🌙</button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Farbschema wechseln (Hell / Dunkel)" aria-label="Farbschema wechseln">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="2" x2="12" y2="4"></line>
+            <line x1="12" y1="20" x2="12" y2="22"></line>
+            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+            <line x1="2" y1="12" x2="4" y2="12"></line>
+            <line x1="20" y1="12" x2="22" y2="12"></line>
+            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -117,7 +150,14 @@
           </div>
 
           <div id="folderPromptBar" class="folder-prompt-bar">
-            <button id="sidebarOpenFolderBtn" class="btn btn-xs btn-full" type="button">📁 Ordner öffnen…</button>
+            <button id="sidebarOpenFolderBtn" class="btn btn-xs btn-full" type="button">
+              <span class="ui-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </span>
+              <span>Ordner öffnen…</span>
+            </button>
           </div>
         </div>
 
@@ -267,8 +307,23 @@
 
   <!-- Sidebar File Context Menu -->
   <div id="sidebarContextMenu" class="context-menu" role="menu" hidden>
-    <button id="ctxRevealExplorerBtn" class="dropdown-item" type="button" role="menuitem">📂 Im Explorer anzeigen</button>
-    <button id="ctxCopyPathBtn" class="dropdown-item" type="button" role="menuitem">📋 Pfad kopieren</button>
+    <button id="ctxRevealExplorerBtn" class="dropdown-item" type="button" role="menuitem">
+      <span class="ui-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </span>
+      <span>Im Explorer anzeigen</span>
+    </button>
+    <button id="ctxCopyPathBtn" class="dropdown-item" type="button" role="menuitem">
+      <span class="ui-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </span>
+      <span>Pfad kopieren</span>
+    </button>
     <div id="ctxRemoveSep" class="dropdown-sep"></div>
     <button id="ctxRemoveRecentBtn" class="dropdown-item dropdown-item-danger" type="button" role="menuitem">✕ Aus Liste entfernen</button>
   </div>
@@ -276,7 +331,11 @@
   <!-- Drop Overlay -->
   <div id="dropOverlay" class="drop-overlay" hidden>
     <div class="drop-overlay-card">
-      <div class="drop-overlay-icon">📂</div>
+      <div class="drop-overlay-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
       <div>Datei hier ablegen zum Öffnen</div>
     </div>
   </div>

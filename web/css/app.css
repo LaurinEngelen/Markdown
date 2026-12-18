@@ -181,8 +181,29 @@ button {
 }
 
 .doc-badge-icon {
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--text-secondary);
   flex-shrink: 0;
+}
+
+.ui-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.ui-icon svg,
+.doc-badge-icon svg,
+.drop-overlay-icon svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  pointer-events: none;
 }
 
 .doc-title-text {
@@ -240,6 +261,30 @@ button {
   height: 28px;
   padding: 0;
   font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.icon-btn:hover {
+  color: var(--text);
+}
+
+.icon-btn svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+
+#themeToggleBtn .icon-sun {
+  display: none;
+}
+
+[data-theme="dark"] #themeToggleBtn .icon-sun {
+  display: block;
+}
+
+[data-theme="dark"] #themeToggleBtn .icon-moon {
+  display: none;
 }
 
 .btn-primary {
@@ -331,6 +376,9 @@ button {
 
 .dropdown-item {
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   text-align: left;
   padding: 6px 10px;
   border: 0;
@@ -338,6 +386,10 @@ button {
   background: transparent;
   color: var(--text);
   font-size: 12.5px;
+}
+
+.dropdown-item:hover .ui-icon {
+  color: currentColor;
 }
 
 .dropdown-item:hover {
@@ -490,11 +542,19 @@ button {
 }
 
 .folder-name {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 700;
   color: var(--text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-name-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -646,6 +706,16 @@ button {
   background: transparent;
   font-size: 12.5px;
   color: var(--text);
+}
+
+.tree-file-btn.is-active .ui-icon,
+.recent-row.is-active .recent-btn .ui-icon {
+  color: var(--accent);
+}
+
+.recent-btn .ui-icon {
+  margin-top: 2px;
+  font-size: 14px;
 }
 
 .recent-row.is-active .recent-btn {
@@ -1494,7 +1564,11 @@ dialog.app-dialog::backdrop {
 }
 
 .drop-overlay-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 32px;
+  color: var(--text-secondary);
   margin-bottom: 6px;
 }
 

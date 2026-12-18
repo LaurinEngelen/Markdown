@@ -35,6 +35,35 @@
     lastArticleHtml: ""
   };
 
+  var ICON_SVGS = {
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>',
+    markdown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="14" y2="17"></line></svg>',
+    csv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>',
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15h6"></path></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>'
+  };
+
+  function resolveIconKind(hint) {
+    if (!hint) return "file";
+    var val = String(hint).toLowerCase();
+    if (val === "folder" || val === "dir") return "folder";
+    if (val === "markdown" || val === "md" || hint === "📑" || /\.(md|markdown)$/i.test(val)) return "markdown";
+    if (val === "csv" || hint === "📊" || /\.csv$/i.test(val)) return "csv";
+    if (val === "pdf" || hint === "📕" || /\.pdf$/i.test(val)) return "pdf";
+    if (val === "image" || hint === "🖼️" || /\.(png|jpe?g|gif|webp|svg|bmp|ico)$/i.test(val)) return "image";
+    if (val === "text" || hint === "📝") return "markdown";
+    return "file";
+  }
+
+  function createUiIcon(hint) {
+    var span = document.createElement("span");
+    span.className = "ui-icon";
+    span.setAttribute("aria-hidden", "true");
+    span.innerHTML = ICON_SVGS[resolveIconKind(hint)] || ICON_SVGS.file;
+    return span;
+  }
+
   function cacheDom() {
     dom.toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
     dom.newFileBtn = document.getElementById("newFileBtn");
@@ -177,8 +206,9 @@
     state.theme = resolved;
     document.documentElement.setAttribute("data-theme", resolved);
     if (dom.themeToggleBtn) {
-      dom.themeToggleBtn.textContent = resolved === "dark" ? "☀️" : "🌙";
-      dom.themeToggleBtn.title = resolved === "dark" ? "Zum hellen Design wechseln" : "Zum dunklen Design wechseln";
+      var themeLabel = resolved === "dark" ? "Zum hellen Design wechseln" : "Zum dunklen Design wechseln";
+      dom.themeToggleBtn.title = themeLabel;
+      dom.themeToggleBtn.setAttribute("aria-label", themeLabel);
     }
     if (hasPyWebView()) {
       callBackend("set_native_theme", resolved).catch(function () {});
@@ -285,17 +315,17 @@
 
   function updateHeaderDocInfo() {
     if (!state.doc) {
-      dom.currentDocIcon.textContent = "📑";
+      dom.currentDocIcon.innerHTML = ICON_SVGS.markdown;
       dom.currentDocTitle.textContent = "Markdown";
       dom.currentDocFolder.textContent = "";
       dom.rawToggleBtn.hidden = true;
       return;
     }
-    dom.currentDocIcon.textContent = state.doc.icon || "📄";
+    dom.currentDocIcon.innerHTML = ICON_SVGS[resolveIconKind(state.doc.type || state.doc.icon || state.doc.name)] || ICON_SVGS.file;
     dom.currentDocTitle.textContent = state.doc.name || "Unbenannt.md";
     dom.currentDocFolder.textContent = state.doc.dir ? ("(" + state.doc.dir + ")") : "(Entwurf)";
     dom.rawToggleBtn.hidden = state.doc.type !== "csv";
-    dom.rawToggleBtn.textContent = pendingRawMode ? "📊 Tabelle" : "Quelltext";
+    dom.rawToggleBtn.textContent = pendingRawMode ? "Tabelle" : "Quelltext";
   }
 
   function buildAssetUrl(rawSrc) {
@@ -486,7 +516,7 @@
 
     var other = document.createElement("div");
     other.className = "doc-other-card";
-    other.innerHTML = '<div style="font-size:38px;margin-bottom:8px;">📄</div>';
+    other.innerHTML = '<div class="ui-icon" style="font-size:38px;margin-bottom:8px;">' + ICON_SVGS.file + '</div>';
     var h3 = document.createElement("h3");
     h3.textContent = doc.name;
     var p = document.createElement("p");
@@ -729,8 +759,9 @@
         arrow.textContent = "▾";
         var lbl = document.createElement("span");
         lbl.className = "tree-label";
-        lbl.textContent = "📁 " + node.name;
+        lbl.textContent = node.name;
         dirBtn.appendChild(arrow);
+        dirBtn.appendChild(createUiIcon("folder"));
         dirBtn.appendChild(lbl);
 
         var childrenWrap = document.createElement("div");
@@ -756,8 +787,7 @@
         if (state.doc && state.doc.path && state.doc.path.toLowerCase() === node.path.toLowerCase()) {
           fileBtn.classList.add("is-active");
         }
-        var iconSpan = document.createElement("span");
-        iconSpan.textContent = node.icon || "📄";
+        var iconSpan = createUiIcon(node.icon || node.name);
         var nameSpan = document.createElement("span");
         nameSpan.className = "tree-label";
         nameSpan.textContent = node.name;
@@ -788,7 +818,12 @@
       dom.folderNameLabel.title = "";
       return;
     }
-    dom.folderNameLabel.textContent = "📁 " + (state.folderTree.name || state.folderTree.root);
+    dom.folderNameLabel.textContent = "";
+    dom.folderNameLabel.appendChild(createUiIcon("folder"));
+    var folderNameText = document.createElement("span");
+    folderNameText.className = "folder-name-text";
+    folderNameText.textContent = state.folderTree.name || state.folderTree.root;
+    dom.folderNameLabel.appendChild(folderNameText);
     dom.folderNameLabel.title = state.folderTree.root;
     var q = (dom.fileFilterInput.value || "").trim().toLowerCase();
     var frag = buildTreeDom(state.folderTree.children || [], q);
@@ -835,8 +870,7 @@
       btn.className = "recent-btn";
       btn.title = fp;
 
-      var iconSpan = document.createElement("span");
-      iconSpan.textContent = /\.pdf$/i.test(baseName) ? "📕" : (/\.csv$/i.test(baseName) ? "📊" : "📑");
+      var iconSpan = createUiIcon(baseName);
 
       var meta = document.createElement("span");
       meta.className = "recent-item-meta";
